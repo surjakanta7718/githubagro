@@ -18,18 +18,21 @@ function validateCompletion(data) {
 }
 async function assign({ offerId, inspectorId }) {
   checkId(offerId); checkId(inspectorId);
-  return mongoose.connection.transaction(async session => {
+  let assignedId;
+  await mongoose.connection.transaction(async session => {
     const inspector = await User.findOne({ _id: inspectorId, role: "inspector", isVerified: true }).session(session);
     if (!inspector) throw new HttpError(400, "Verified inspector required");
     const offer = await SellOffer.findOneAndUpdate({ _id: offerId, status: "pending" }, { $set: { status: "assignedToInspector" } }, { new: true, session });
     if (!offer) throw new HttpError(409, "Offer unavailable or already assigned");
     const [inspection] = await Inspection.create([{ inspectorId, offerId }], { session });
-    return inspection._id;
+    assignedId = inspection._id;
   });
+  return assignedId;
 }
 async function complete({ inspectionId, inspectorId, data }) {
   checkId(inspectionId); checkId(inspectorId); validateCompletion(data);
-  const result = await mongoose.connection.transaction(async session => {
+  let result;
+  await mongoose.connection.transaction(async session => {
     const inspection = await Inspection.findOne({ _id: inspectionId, inspectorId }).session(session);
     if (!inspection) throw new HttpError(404, "Inspection not found");
     if (inspection.isTransactionCompleted) throw new HttpError(409, "Inspection already completed");
@@ -47,7 +50,8 @@ async function complete({ inspectionId, inspectorId, data }) {
       if (offer.otpHash && offer.otpAttempts < otp.MAX_ATTEMPTS && new Date(offer.otpExpiresAt).getTime() > Date.now()) {
         await SellOffer.updateOne({ _id: offer._id }, { $inc: { otpAttempts: 1 } }, { session });
       }
-      return { invalidOtp: true };
+      result = { invalidOtp: true };
+      return;
     }
     if (accepted) {
       const requirement = await MillRequirement.findOneAndUpdate(
@@ -68,7 +72,7 @@ async function complete({ inspectionId, inspectorId, data }) {
     inspection.isTransactionCompleted = true;
     await inspection.save({ session });
     await SellOffer.updateOne({ _id: offer._id }, { $set: { status: data.transactionStatus }, $unset: { otp: "", otpHash: "", otpNonce: "", otpExpiresAt: "", otpAttempts: "", otpProposalId: "" } }, { session });
-    return { id: inspection._id };
+    result = { id: inspection._id };
   });
   if (result.invalidOtp) throw new HttpError(400, "Invalid, expired or exhausted OTP");
   return result.id;

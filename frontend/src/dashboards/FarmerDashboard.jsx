@@ -1,3 +1,4 @@
+import {FarmerMatching} from "../components/MatchingWorkspace";
 import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -92,6 +93,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("matching")} className={tab==="matching"?"active":""}>Find suitable mills</button>
                 <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("requirements")} className={tab === "requirements" ? "active" : ""}>
                     Available Requirements
@@ -102,6 +104,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab === "matching" && <FarmerMatching onOffer={()=>setTab("my-offers")}/>}
                 {tab === "pricing" && <ProposalPanel role="farmer" />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}

@@ -11,7 +11,8 @@ const otp=require("./otpService");
 function checkId(v){if(typeof v!=="string"||!/^[a-f0-9]{24}$/i.test(v))throw new HttpError(400,"Invalid identifier");}
 async function create(quoteId,user){
   checkId(quoteId);
-  return mongoose.connection.transaction(async session=>{
+  let result;
+  await mongoose.connection.transaction(async session=>{
     const quote=await PriceQuote.findById(quoteId).session(session);
     if(!quote||quote.expiresAt<=new Date())throw new HttpError(409,"Quote unavailable or expired");
     const inspection=await Inspection.findOne({_id:quote.inspectionId,isTransactionCompleted:false}).session(session);
@@ -26,12 +27,14 @@ async function create(quoteId,user){
     const [proposal]=await Proposal.create([{...t,quoteId,inspectionId:inspection._id,offerId:offer._id,farmerId:offer.farmerId,buyerId:req.millOwnerId,createdBy:user.id,expiresAt:quote.expiresAt}],{session});
     // Only the currently active proposal can be approved or settled.
     await SellOffer.updateOne({_id:offer._id},{$set:{activeProposalId:proposal._id},$unset:{otpHash:"",otpNonce:"",otpExpiresAt:"",otpAttempts:"",otpProposalId:""}},{session});
-    return proposal;
+    result=proposal;
   });
+  return result;
 }
 async function approve(id,user){
   checkId(id);
-  return mongoose.connection.transaction(async session=>{
+  let result;
+  await mongoose.connection.transaction(async session=>{
     const p=await Proposal.findById(id).session(session);
     if(!p)throw new HttpError(404,"Proposal not found");
     const field=user.role==="farmer"&&String(p.farmerId)===user.id?"farmerApprovedAt":user.role==="mill_owner"&&String(p.buyerId)===user.id?"buyerApprovedAt":null;
@@ -41,12 +44,14 @@ async function approve(id,user){
     const lock=await SellOffer.updateOne({_id:p.offerId,activeProposalId:p._id,status:"assignedToInspector"},{$inc:{proposalRevision:1}},{session});
     if(!lock.matchedCount)throw new HttpError(409,"Proposal superseded");
     if(!p[field]){p[field]=new Date();await p.save({session});}
-    return p;
+    result=p;
   });
+  return result;
 }
 async function issue(offerId,user){
   checkId(offerId);
-  return mongoose.connection.transaction(async session=>{
+  let result;
+  await mongoose.connection.transaction(async session=>{
     const offer=await SellOffer.findOne({_id:offerId,farmerId:user.id,status:"assignedToInspector"}).select("+otpIssuedAt").session(session);
     if(!offer||!offer.activeProposalId)throw new HttpError(409,"Approved proposal required");
     const p=await Proposal.findById(offer.activeProposalId).session(session);
@@ -56,8 +61,9 @@ async function issue(offerId,user){
     const {code,...fields}=otp.issue(String(offer._id)+":"+String(p._id),now);
     fields.otpExpiresAt=new Date(Math.min(fields.otpExpiresAt.getTime(),p.expiresAt.getTime()));
     await SellOffer.updateOne({_id:offer._id,activeProposalId:p._id},{$set:{...fields,otpIssuedAt:new Date(now),otpProposalId:p._id}},{session});
-    return {otp:code,expiresAt:fields.otpExpiresAt,proposalId:p._id};
+    result={otp:code,expiresAt:fields.otpExpiresAt,proposalId:p._id};
   });
+  return result;
 }
 async function get(id,user){
   checkId(id);

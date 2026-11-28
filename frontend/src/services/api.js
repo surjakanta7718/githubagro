@@ -71,3 +71,7 @@ export const approveSettlementProposal = id => api.post(valuation+"/proposals/"+
 export const economicsPreview = (id,data) => api.post(valuation+"/quotes/"+id+"/economics-preview",data);
 export const provisionInspector = data => api.post("/admin/inspectors",data);
 export const getMarketHistory = params => api.get(valuation+"/market-history",{params});
+
+export const matchingVarieties=()=>api.get("/v1/matching/varieties");
+export const updateMatchingProfile=(id,data)=>api.put("/v1/matching/requirements/"+id+"/profile",data);
+export const recommendMills=data=>api.post("/v1/matching/recommendations",data);

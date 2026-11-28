@@ -33,6 +33,11 @@ const millRequirementSchema = new mongoose.Schema({
         required: true
     },
 
+    matchingProfile: {
+        varietyId: { type: mongoose.Schema.Types.ObjectId, ref: 'CropVariety' },
+        maxMoisturePct: Number, maxForeignMatterPct: Number,
+        latitude: Number, longitude: Number, unit: {type:String,enum:['kg']}
+    },
     status: {
         type: String,
         enum: ["active", "closed"],
@@ -41,4 +46,5 @@ const millRequirementSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+millRequirementSchema.index({cropId:1,status:1,"matchingProfile.varietyId":1});
 module.exports = mongoose.model("MillRequirement", millRequirementSchema);

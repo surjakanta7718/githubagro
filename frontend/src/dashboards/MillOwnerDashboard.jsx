@@ -1,3 +1,4 @@
+import {MillMatchingProfile} from "../components/MatchingWorkspace";
 import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -65,7 +66,7 @@ export default function MillOwnerDashboard() {
     const handleAddRequirement = async (e) => {
         e.preventDefault();
         try {
-            await createMillRequirement(newRequirement);
+            await createMillRequirement({...newRequirement,quality:Number(newRequirement.quality),requiredTotalQuantity:Number(newRequirement.requiredTotalQuantity),expectedRate:Number(newRequirement.expectedRate)});
             setNewRequirement({
                 cropId: "",
                 quality: "",
@@ -203,6 +204,7 @@ export default function MillOwnerDashboard() {
                                         <p><strong>Required Quantity:</strong> {req.requiredTotalQuantity} units</p>
                                         <p><strong>Expected Rate:</strong> ${req.expectedRate}/unit</p>
                                         <p><strong>Status:</strong> <span style={{ color: req.status === "active" ? "green" : "red" }}>{req.status.toUpperCase()}</span></p>
+                                        {req.status === "active" && <MillMatchingProfile requirement={req}/>}
                                         {req.status === "active" && (
                                             <button
                                                 onClick={() => handleCloseRequirement(req._id)}
