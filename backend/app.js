@@ -39,6 +39,8 @@ app.use("/api/v1/valuation", require("./routes/valuationRoutes"));
 app.use("/api/v1/matching", require("./routes/matchingRoutes"));
 app.use("/api/v1/knowledge", require("./routes/knowledgeRoutes"));
 app.use("/api/v1/agent", require("./routes/agentRoutes"));
+app.use("/api/v1/operations", require("./routes/operationsRoutes"));
+app.get("/api/v1/openapi.json",(req,res)=>res.json(require("./openapi.json")));
 
 app.get(["/health", "/health/live"], (req, res) => {
   res.status(200).json({ message: "AgroConnect Backend running" });

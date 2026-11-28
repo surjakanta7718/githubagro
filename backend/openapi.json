@@ -1,0 +1,409 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AgroConnect API pilot",
+    "version": "1.0.0",
+    "description": "Partial reference for core pricing and operational endpoints. Not a complete contract."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/valuation/quotes": {
+      "post": {
+        "summary": "Create independent quote",
+        "description": "Access: admin",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reportId",
+                  "policyId"
+                ],
+                "properties": {
+                  "reportId": {
+                    "type": "string"
+                  },
+                  "policyId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/valuation/quotes/{id}": {
+      "get": {
+        "summary": "Read authorized quote",
+        "description": "Access: participant",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ]
+      }
+    },
+    "/valuation/quotes/{id}/proposals": {
+      "post": {
+        "summary": "Publish proposal",
+        "description": "Access: admin",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ]
+      }
+    },
+    "/valuation/proposals": {
+      "get": {
+        "summary": "List authorized proposals",
+        "description": "Access: verified",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/valuation/proposals/{id}/approvals": {
+      "post": {
+        "summary": "Approve proposal",
+        "description": "Access: farmer or mill owner",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ]
+      }
+    },
+    "/valuation/market-history": {
+      "get": {
+        "summary": "Historical observations",
+        "description": "Access: admin",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "varietyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/matching/recommendations": {
+      "post": {
+        "summary": "Rank suitable mills",
+        "description": "Access: farmer",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/knowledge/ask": {
+      "post": {
+        "summary": "Ask reviewed knowledge",
+        "description": "Access: verified",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question",
+                  "language"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/runs": {
+      "post": {
+        "summary": "Run read-only advisor",
+        "description": "Access: verified",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question",
+                  "language"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/operations/market-imports": {
+      "get": {
+        "summary": "List import jobs",
+        "description": "Access: admin",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "summary": "Queue hourly import job",
+        "description": "Access: admin",
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "503": {
+            "description": "Service unavailable"
+          },
+          "2XX": {
+            "description": "Success"
+          }
+        }
+      }
+    }
+  }
+}

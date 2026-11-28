@@ -1,0 +1,23 @@
+name: Propose dependency lockfile remediation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve compatible fixes without force
+        run: |
+          for project in backend frontend; do
+            (cd "$project" && npm audit fix --package-lock-only --ignore-scripts) || true
+          done
+      - name: Save candidate patch for review
+        run: git diff -- backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json > dependency-remediation.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-candidate
+          path: dependency-remediation.patch

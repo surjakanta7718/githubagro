@@ -60,5 +60,20 @@ services:
       retries: 5
       start_period: 10s
 
+  market-worker:
+    profiles: ["market-worker"]
+    build:
+      context: .
+    command: ["node", "workers/marketImportWorker.js"]
+    restart: unless-stopped
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/agroconnect?replicaSet=rs0
+      OGD_API_KEY: ${OGD_API_KEY:-}
+      OGD_RESOURCE_ID: ${OGD_RESOURCE_ID:-}
+      MARKET_IMPORT_MAX_PAGES: ${MARKET_IMPORT_MAX_PAGES:-20}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
 volumes:
   mongo_data:
