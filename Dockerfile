@@ -19,6 +19,12 @@ RUN npm ci --omit=dev
 
 COPY backend/ ./
 COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
+# Container health check
+HEALTHCHECK --interval=30s \
+            --timeout=5s \
+            --start-period=10s \
+            --retries=3 \
+            CMD wget -q --spider http://localhost:5050/health || exit 1
 
 EXPOSE 5050
 CMD ["npm", "start"]
