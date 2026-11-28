@@ -1,0 +1,13 @@
+const router=require("express").Router();
+const auth=require("../middleware/auth");
+const role=require("../middleware/roleCheck");
+const c=require("../controllers/valuationController");
+router.use(auth);
+router.post("/varieties",role(["admin"]),c.variety);
+router.post("/markets",role(["admin"]),c.market);
+router.post("/policies",role(["admin"]),c.policy);
+router.post("/market-imports",role(["admin"]),c.ingest);
+router.post("/inspections/:inspectionId/reports",role(["inspector"]),c.report);
+router.post("/quotes",role(["admin"]),c.quote);
+router.get("/quotes/:id",c.getQuote);
+module.exports=router;

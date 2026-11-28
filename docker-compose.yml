@@ -31,6 +31,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in the root .env file}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the root .env file}
+      OGD_API_KEY: ${OGD_API_KEY:-}
+      OGD_RESOURCE_ID: ${OGD_RESOURCE_ID:-}
       PRICING_SERVICE_URL: http://pricing:8000
       PORT: 5050
       NODE_ENV: production

@@ -1,0 +1,10 @@
+const service=require("../services/valuationService");
+const HttpError=require("../services/httpError");
+const handler=(fn,status=201)=>async(req,res,next)=>{try{res.set("Cache-Control","no-store").status(status).json({data:await fn(req)});}catch(e){next(e.code===11000?new HttpError(409,"Record already exists"):e);}};
+exports.variety=handler(req=>service.createVariety(req.body));
+exports.market=handler(req=>service.createMarket(req.body));
+exports.policy=handler(req=>service.createPolicy(req.body,req.user));
+exports.ingest=handler(req=>service.ingest(req.body?.offset??0),200);
+exports.report=handler(req=>service.createReport(req.params.inspectionId,req.body,req.user));
+exports.quote=handler(req=>service.createQuote(req.body,req.user));
+exports.getQuote=handler(req=>service.getQuote(req.params.id,req.user),200);
