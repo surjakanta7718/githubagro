@@ -32,6 +32,8 @@ app.use(["/api/mill-requirements", "/api/v1/mill-requirements"], millRequirement
 app.use(["/api/sell-offers", "/api/v1/sell-offers"], sellOfferRoutes);
 app.use(["/api/inspections", "/api/v1/inspections"], inspectionRoutes);
 
+app.use("/api/v1/pricing", require("./routes/pricingRoutes"));
+
 app.get(["/health", "/health/live"], (req, res) => {
   res.status(200).json({ message: "AgroConnect Backend running" });
 });

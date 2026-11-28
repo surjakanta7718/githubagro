@@ -12,6 +12,15 @@ services:
       retries: 5
       start_period: 10s
 
+  pricing:
+    build: ./pricing-service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   app:
     image: agroconnect-01:latest
     build:
@@ -22,6 +31,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in the root .env file}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the root .env file}
+      PRICING_SERVICE_URL: http://pricing:8000
       PORT: 5050
       NODE_ENV: production
     depends_on:
