@@ -1,3 +1,4 @@
+import { QualityReportPanel, ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -14,14 +15,6 @@ export default function InspectorDashboard() {
     const [inspections, setInspections] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [selectedInspection, setSelectedInspection] = useState(null);
-    const [inspectionData, setInspectionData] = useState({
-        quantityReal: "",
-        finalRate: "",
-        otpFromFarmer: "",
-        transactionStatus: "accept"
-    });
-
     useEffect(() => {
         if (!user || user.role !== "inspector") {
             navigate("/login");
@@ -46,50 +39,7 @@ export default function InspectorDashboard() {
         }
     };
 
-const handleCompleteInspection = async () => {
-    try {
-
-        // Validation only for ACCEPT
-        if (
-            inspectionData.transactionStatus === "accept" &&
-            (
-                !inspectionData.quantityReal ||
-                !inspectionData.finalRate ||
-                !inspectionData.otpFromFarmer
-            )
-        ) {
-            setError("Please fill all fields");
-            return;
-        }
-
-        await completeInspection(
-            selectedInspection._id,
-            { ...inspectionData, quantityReal: Number(inspectionData.quantityReal), finalRate: Number(inspectionData.finalRate) }
-        );
-
-        setError("");
-
-        alert("Inspection completed successfully!");
-
-        setInspectionData({
-            quantityReal: "",
-            finalRate: "",
-            otpFromFarmer: "",
-            transactionStatus: "accept"
-        });
-
-        setSelectedInspection(null);
-
-        loadInspections();
-
-    } catch (err) {
-        setError(
-            err.response?.data?.error ||
-            "Failed to complete inspection"
-        );
-    }
-};
-
+    const reject = async id => { if(!window.confirm("Reject this inspection? This closes the offer."))return;try{await completeInspection(id,{transactionStatus:"reject"});loadInspections();}catch(e){setError(e.response?.data?.error||"Rejection failed");}};
     const handleLogout = () => {
         logout();
         navigate("/login");
@@ -143,115 +93,11 @@ const handleCompleteInspection = async () => {
                                     {inspection.isTransactionCompleted ? inspection.transactionStatus.toUpperCase() : "PENDING"}
                                 </span></p>
 
-                                {!inspection.isTransactionCompleted && (
-                                    <>
-                                        {selectedInspection?._id === inspection._id ? (
-                                            <div
-                                                style={{
-                                                    marginTop: "15px",
-                                                    padding: "15px",
-                                                    backgroundColor: "#f0f0f0",
-                                                    borderRadius: "5px"
-                                                }}
-                                            >
-                                                <div className="form-group">
-                                                    <label>Transaction Status:</label>
-
-                                                    <select
-                                                        value={inspectionData.transactionStatus}
-                                                        onChange={(e) =>
-                                                            setInspectionData({
-                                                                ...inspectionData,
-                                                                transactionStatus: e.target.value
-                                                            })
-                                                        }
-                                                    >
-                                                        <option value="accept">Accept</option>
-                                                        <option value="reject">Reject</option>
-                                                    </select>
-                                                </div>
-
-                                                {inspectionData.transactionStatus === "accept" && (
-                                                    <>
-                                                        <div className="form-group">
-                                                            <label>Actual Quantity Inspected (units):</label>
-
-                                                            <input
-                                                                type="number"
-                                                                value={inspectionData.quantityReal}
-                                                                onChange={(e) =>
-                                                                    setInspectionData({
-                                                                        ...inspectionData,
-                                                                        quantityReal: e.target.value
-                                                                    })
-                                                                }
-                                                                required
-                                                            />
-                                                        </div>
-
-                                                        <div className="form-group">
-                                                            <label>Final Rate ($/unit):</label>
-
-                                                            <input
-                                                                type="number"
-                                                                step="0.01"
-                                                                value={inspectionData.finalRate}
-                                                                onChange={(e) =>
-                                                                    setInspectionData({
-                                                                        ...inspectionData,
-                                                                        finalRate: e.target.value
-                                                                    })
-                                                                }
-                                                                required
-                                                            />
-                                                        </div>
-
-                                                        <div className="form-group">
-                                                            <label>OTP from Farmer:</label>
-
-                                                            <input
-                                                                type="text"
-                                                                value={inspectionData.otpFromFarmer}
-                                                                onChange={(e) =>
-                                                                    setInspectionData({
-                                                                        ...inspectionData,
-                                                                        otpFromFarmer: e.target.value
-                                                                    })
-                                                                }
-                                                                placeholder="Enter OTP"
-                                                                required
-                                                            />
-                                                        </div>
-                                                    </>
-                                                )}
-
-                                                <div style={{ marginTop: "10px" }}>
-                                                    <button
-                                                        onClick={handleCompleteInspection}
-                                                        className="action-btn"
-                                                    >
-                                                        Complete Inspection
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() => setSelectedInspection(null)}
-                                                        className="delete-btn"
-                                                        style={{ marginLeft: "10px" }}
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <button
-                                                onClick={() => setSelectedInspection(inspection)}
-                                                className="action-btn"
-                                            >
-                                                Complete Inspection
-                                            </button>
-                                        )}
-                                    </>
-                                )}
+                                {!inspection.isTransactionCompleted && <>
+                                  <QualityReportPanel inspection={inspection}/>
+                                  <ProposalPanel role="inspector" inspectionId={inspection._id} onSettled={loadInspections}/>
+                                  <button className="delete-btn" onClick={()=>reject(inspection._id)}>Reject inspection</button>
+                                </>}
                             </div>
                         ))}
                     </div>

@@ -1,11 +1,11 @@
+import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import {
     getAllActiveRequirements,
     createSellOffer,
-    getMyOffers,
-    issueInspectionOtp
+    getMyOffers
 } from "../services/api";
 import "../App.css";
 
@@ -69,7 +69,7 @@ export default function FarmerDashboard() {
             });
 
             setError("");
-            alert("Offer created successfully. Generate a verification code when your inspector is present.");
+            alert("Offer created successfully. Review your proposal in Pricing & Settlement when available.");
             setQuantityToSell("");
             setSelectedReq(null);
             loadOffers();
@@ -92,6 +92,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("requirements")} className={tab === "requirements" ? "active" : ""}>
                     Available Requirements
                 </button>
@@ -101,6 +102,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab === "pricing" && <ProposalPanel role="farmer" />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 
@@ -179,16 +181,7 @@ export default function FarmerDashboard() {
                                                 offer.status === "accept" ? "green" :
                                                     offer.status === "reject" ? "red" : "blue"
                                         }}>{offer.status.toUpperCase()}</span></p>
-                                        {offer.status === "assignedToInspector" && (
-                                            <button className="action-btn" onClick={async () => {
-                                                try {
-                                                    const response = await issueInspectionOtp(offer._id);
-                                                    alert("Verification code: " + response.data.otp + ". Valid for 10 minutes. Share only after checking the proposed quantity and rate.");
-                                                } catch (err) {
-                                                    setError(err.response?.data?.error || "Could not generate code");
-                                                }
-                                            }}>Generate inspection code</button>
-                                        )}
+                                        {offer.status === "assignedToInspector" && <p>Open Pricing &amp; Settlement to review and approve your proposal.</p>}
                                     </div>
                                 ))}
                             </div>

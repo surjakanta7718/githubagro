@@ -14,3 +14,5 @@ exports.createProposal=handler(req=>settlement.create(req.params.id,req.user));
 exports.listProposals=handler(req=>settlement.list(req.user),200);
 exports.getProposal=handler(req=>settlement.get(req.params.id,req.user),200);
 exports.approveProposal=handler(req=>settlement.approve(req.params.id,req.user),200);
+exports.catalog=handler(req=>service.catalog(req.user),200);
+exports.reports=handler(req=>service.reports(req.params.inspectionId,req.user),200);

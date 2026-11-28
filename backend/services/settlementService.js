@@ -75,6 +75,9 @@ async function list(user){
   else if(user.role==="mill_owner")filter={buyerId:user.id};
   else if(user.role==="inspector"){const ids=await Inspection.find({inspectorId:user.id}).distinct("_id");filter={inspectionId:{$in:ids}};}
   else throw new HttpError(403,"Access denied");
-  return Proposal.find(filter).sort({createdAt:-1,_id:-1}).limit(100).lean();
+  const proposals=await Proposal.find(filter).sort({createdAt:-1,_id:-1}).limit(100).lean();
+  const offers=await SellOffer.find({_id:{$in:proposals.map(p=>p.offerId)}}).select("activeProposalId status").lean();
+  const map=new Map(offers.map(o=>[String(o._id),o]));
+  return proposals.map(p=>({...p,active:map.get(String(p.offerId))?.status==="assignedToInspector"&&String(map.get(String(p.offerId))?.activeProposalId)===String(p._id)}));
 }
 module.exports={create,approve,issue,get,list};

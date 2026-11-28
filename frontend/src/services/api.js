@@ -54,3 +54,19 @@ export const completeInspection = (inspectionId, data) =>
     api.put(`/inspections/${inspectionId}/complete`, data);
 
 export default api;
+
+const valuation = "/v1/valuation";
+export const getPricingCatalog = () => api.get(valuation+"/catalog");
+export const createVariety = data => api.post(valuation+"/varieties",data);
+export const createPricingMarket = data => api.post(valuation+"/markets",data);
+export const createQualityPolicy = data => api.post(valuation+"/policies",data);
+export const importMarketPage = offset => api.post(valuation+"/market-imports",{offset});
+export const createQualityReport = (id,data) => api.post(valuation+"/inspections/"+id+"/reports",data);
+export const listQualityReports = id => api.get(valuation+"/inspections/"+id+"/reports");
+export const createPriceQuote = data => api.post(valuation+"/quotes",data);
+export const getPriceQuote = id => api.get(valuation+"/quotes/"+id);
+export const createSettlementProposal = id => api.post(valuation+"/quotes/"+id+"/proposals");
+export const listSettlementProposals = () => api.get(valuation+"/proposals");
+export const approveSettlementProposal = id => api.post(valuation+"/proposals/"+id+"/approvals");
+export const economicsPreview = (id,data) => api.post(valuation+"/quotes/"+id+"/economics-preview",data);
+export const provisionInspector = data => api.post("/admin/inspectors",data);

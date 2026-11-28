@@ -1,3 +1,4 @@
+import { AdminPricingPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -128,6 +129,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("users")} className={tab === "users" ? "active" : ""}>
                     Manage Users
                 </button>
@@ -143,6 +145,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab === "pricing" && <AdminPricingPanel />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 
