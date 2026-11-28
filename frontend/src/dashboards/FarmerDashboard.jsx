@@ -1,3 +1,4 @@
+import {KnowledgeAssistant} from "../components/KnowledgeWorkspace";
 import {FarmerMatching} from "../components/MatchingWorkspace";
 import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
@@ -93,6 +94,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("knowledge")} className={tab==="knowledge"?"active":""}>Knowledge assistant</button>
                 <button onClick={()=>setTab("matching")} className={tab==="matching"?"active":""}>Find suitable mills</button>
                 <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("requirements")} className={tab === "requirements" ? "active" : ""}>
@@ -104,6 +106,7 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab==="knowledge"&&<><KnowledgeAssistant/></>}
                 {tab === "matching" && <FarmerMatching onOffer={()=>setTab("my-offers")}/>}
                 {tab === "pricing" && <ProposalPanel role="farmer" />}
                 {error && <div className="error-message">{error}</div>}

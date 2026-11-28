@@ -1,0 +1,10 @@
+const router=require("express").Router(),auth=require("../middleware/auth"),role=require("../middleware/roleCheck"),s=require("../services/ragService");
+const {createLimiter}=require("../services/ragLimiter");
+const limit=createLimiter();
+router.use(auth);
+const handler=(fn,status=200)=>async(req,res,next)=>{try{res.set("Cache-Control","no-store").status(status).json({data:await fn(req)});}catch(e){if(e.code===11000)return res.status(409).json({error:"Document already indexed"});next(e);}};
+router.post("/ask",limit,handler(req=>s.ask(req.body,req.user)));
+router.post("/documents",role(["admin"]),limit,handler(req=>s.ingest(req.body,req.user),201));
+router.get("/documents",role(["admin"]),handler(()=>s.list()));
+router.delete("/documents/:id",role(["admin"]),handler(req=>s.deactivate(req.params.id)));
+module.exports=router;

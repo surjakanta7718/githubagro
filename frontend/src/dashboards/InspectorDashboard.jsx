@@ -1,3 +1,4 @@
+import {KnowledgeAssistant} from "../components/KnowledgeWorkspace";
 import { QualityReportPanel, ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -71,6 +72,7 @@ export default function InspectorDashboard() {
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 
+                <KnowledgeAssistant/>
                 <h3>My Assigned Inspections</h3>
                 {inspections.length === 0 ? (
                     <p>No inspections assigned yet</p>

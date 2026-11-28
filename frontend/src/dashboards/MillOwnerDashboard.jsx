@@ -1,3 +1,4 @@
+import {KnowledgeAssistant} from "../components/KnowledgeWorkspace";
 import {MillMatchingProfile} from "../components/MatchingWorkspace";
 import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
@@ -117,6 +118,7 @@ export default function MillOwnerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("knowledge")} className={tab==="knowledge"?"active":""}>Knowledge assistant</button>
                 <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("create")} className={tab === "create" ? "active" : ""}>
                     Create Requirement
@@ -127,6 +129,7 @@ export default function MillOwnerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab==="knowledge"&&<><KnowledgeAssistant/></>}
                 {tab === "pricing" && <ProposalPanel role="mill_owner" />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}

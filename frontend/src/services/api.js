@@ -75,3 +75,8 @@ export const getMarketHistory = params => api.get(valuation+"/market-history",{p
 export const matchingVarieties=()=>api.get("/v1/matching/varieties");
 export const updateMatchingProfile=(id,data)=>api.put("/v1/matching/requirements/"+id+"/profile",data);
 export const recommendMills=data=>api.post("/v1/matching/recommendations",data);
+
+export const askKnowledge=data=>api.post("/v1/knowledge/ask",data);
+export const ingestKnowledge=data=>api.post("/v1/knowledge/documents",data);
+export const listKnowledge=()=>api.get("/v1/knowledge/documents");
+export const deactivateKnowledge=id=>api.delete("/v1/knowledge/documents/"+id);
