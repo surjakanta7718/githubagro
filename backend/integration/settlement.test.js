@@ -21,7 +21,7 @@ async function call(path,u,body){return fetch(base+path,{method:body===undefined
 test("bilateral approval, access isolation, bound OTP and concurrent settlement",async()=>{
  const admin=await user("admin",1),farmer=await user("farmer",2),buyer=await user("mill_owner",3),inspector=await user("inspector",4),other=await user("farmer",5);
  const crop=await Crop.create({name:"Paddy",type:"grain",season:"Kharif"});
- const requirement=await Requirement.create({millOwnerId:buyer._id,cropId:crop._id,quality:1,requiredTotalQuantity:1000,expectedRate:26});
+ const requirement=await Requirement.create({millOwnerId:buyer._id,cropId:crop._id,quality:1,requiredTotalQuantity:1000,remainingGrams:1000000,inventoryUnitVersion:1,expectedRate:26});
  const offer=await Offer.create({farmerId:farmer._id,requirementId:requirement._id,approxQuantitySell:1000});
  const inspectionId=await inspection.assign({offerId:String(offer._id),inspectorId:String(inspector._id)});
  const variety=await CropVariety.create({cropId:crop._id,name:"common",commodityLabel:"paddy",varietyLabel:"common"});
@@ -39,6 +39,7 @@ test("bilateral approval, access isolation, bound OTP and concurrent settlement"
  const outcomes=await Promise.allSettled([inspection.complete(args),inspection.complete(args)]);
  assert.equal(outcomes.filter(x=>x.status==="fulfilled").length,1);
  assert.equal((await Requirement.findById(requirement._id)).requiredTotalQuantity,0);
+ assert.equal((await Requirement.findById(requirement._id)).remainingGrams,0);
  assert.equal((await Inspection.findById(inspectionId)).amountPaise,2429000);
  assert.ok((await Proposal.findById(p._id)).settledAt);
 });

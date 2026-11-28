@@ -55,14 +55,13 @@ async function complete({ inspectionId, inspectorId, data }) {
     }
     if (accepted) {
       const requirement = await MillRequirement.findOneAndUpdate(
-        { _id: offer.requirementId, status: "active", requiredTotalQuantity: { $gte: (proposal.quantityGrams/1000) } },
-        { $inc: { requiredTotalQuantity: -(proposal.quantityGrams/1000) } }, { new: true, session }
+        { _id: offer.requirementId, status: "active", inventoryUnitVersion:1, remainingGrams: { $gte: proposal.quantityGrams } },
+        { $inc: { remainingGrams: -proposal.quantityGrams } }, { new: true, session }
       );
       if (!requirement) throw new HttpError(409, "Insufficient remaining quantity or requirement closed");
-      if (requirement.requiredTotalQuantity === 0) {
-        requirement.status = "closed";
-        await requirement.save({ session });
-      }
+      requirement.requiredTotalQuantity = requirement.remainingGrams / 1000;
+      if (requirement.remainingGrams === 0) requirement.status = "closed";
+      await requirement.save({ session });
     }
     inspection.transactionStatus = data.transactionStatus;
     inspection.quantityReal = accepted ? (proposal.quantityGrams/1000) : 0;

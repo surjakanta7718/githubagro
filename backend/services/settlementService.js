@@ -23,7 +23,8 @@ async function create(quoteId,user){
     if(!req)throw new HttpError(409,"Requirement unavailable");
     if(String(offer.farmerId)===String(req.millOwnerId))throw new HttpError(409,"Distinct trading parties required");
     const t=terms(quote.inputs.quantityKg,quote.result.normalizedRate);
-    if(t.quantityGrams/1000>req.requiredTotalQuantity)throw new HttpError(409,"Insufficient quantity");
+    if(req.inventoryUnitVersion!==1||!Number.isSafeInteger(req.remainingGrams))throw new HttpError(409,"Requirement inventory migration needed");
+    if(t.quantityGrams>req.remainingGrams)throw new HttpError(409,"Insufficient quantity");
     const [proposal]=await Proposal.create([{...t,quoteId,inspectionId:inspection._id,offerId:offer._id,farmerId:offer.farmerId,buyerId:req.millOwnerId,createdBy:user.id,expiresAt:quote.expiresAt}],{session});
     // Only the currently active proposal can be approved or settled.
     await SellOffer.updateOne({_id:offer._id},{$set:{activeProposalId:proposal._id},$unset:{otpHash:"",otpNonce:"",otpExpiresAt:"",otpAttempts:"",otpProposalId:""}},{session});

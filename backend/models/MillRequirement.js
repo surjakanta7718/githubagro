@@ -28,6 +28,8 @@ const millRequirementSchema = new mongoose.Schema({
         required: true
     },
 
+    remainingGrams: { type: Number, min: 0, validate: Number.isSafeInteger },
+    inventoryUnitVersion: { type: Number, enum: [1] },
     expectedRate: {
         type: Number,
         required: true

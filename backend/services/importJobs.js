@@ -8,7 +8,7 @@ async function enqueue(now=new Date()){
  try{await Job.updateOne({_id:id},{$setOnInsert:{status:"queued",offset:0,pages:0,received:0,inserted:0,skipped:0,attempts:0,availableAt:now}},{upsert:true});}catch(e){if(e.code!==11000)throw e;}
  return id;
 }
-async function tick(maxPages=20){
+async function tick(maxPages=20,importPage=ingest){
  const now=new Date(),token=randomUUID();
  // Exhausted interrupted attempts must not remain running indefinitely.
  await Job.updateMany({status:"running",leaseUntil:{$lte:now},attempts:{$gte:5}},{$set:{status:"failed",reason:"Retry budget exhausted"},$unset:{leaseToken:"",leaseUntil:""}});
@@ -16,7 +16,7 @@ async function tick(maxPages=20){
  if(!job)return false;
  const filter={_id:job._id,leaseToken:token,status:"running"};
  try{
-  const page=await ingest(job.offset);
+  const page=await importPage(job.offset);
   const next=progress(job,page,maxPages);
   const update=await Job.updateOne(filter,{$set:{...next,attempts:0,availableAt:new Date()},$unset:{leaseToken:"",leaseUntil:""}});
   if(update.matchedCount)log("info","market_import_page",{jobId:job._id,status:next.status,pages:next.pages,received:page.received,inserted:page.inserted,skipped:page.skipped});
