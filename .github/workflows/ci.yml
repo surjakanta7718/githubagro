@@ -97,7 +97,7 @@ jobs:
         run: npm audit --audit-level=high
         working-directory: frontend
   browser-and-load:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       JWT_SECRET: ci-only-jwt-secret-not-for-production-123456
@@ -133,3 +133,15 @@ jobs:
       - name: Remove isolated environment
         if: always()
         run: docker compose down -v
+  infrastructure:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+      - run: terraform init -backend=false
+      - run: terraform validate
