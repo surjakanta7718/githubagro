@@ -70,3 +70,15 @@ jobs:
           TEST_MONGODB_URI: mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true
       - if: always()
         run: docker rm -f agro-mongo-test || true
+  ml-research:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pricing-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-ml.txt
+      - run: python -m unittest ml.test_training -v
