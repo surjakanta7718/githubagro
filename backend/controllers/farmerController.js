@@ -1,10 +1,9 @@
 const SellOffer = require("../models/SellOffer");
 const MillRequirement = require("../models/MillRequirement");
 
-// Generate random OTP
-const generateOTP = () => {
-    return require("node:crypto").randomInt(100000, 1000000).toString();
-};
+const otpService = require("../services/otpService");
+const HttpError = require("../services/httpError");
+const { checkId } = require("../services/inspectionService");
 
 // Create sell offer
 const createSellOffer = async (req, res) => {
@@ -29,13 +28,10 @@ const createSellOffer = async (req, res) => {
             return res.status(400).json({ error: "Cannot sell more than required quantity" });
         }
 
-        const otp = generateOTP();
-
         const offer = new SellOffer({
             requirementId,
             farmerId: req.user.id,
-            approxQuantitySell,
-            otp
+            approxQuantitySell
         });
 
         await offer.save();
@@ -47,8 +43,7 @@ const createSellOffer = async (req, res) => {
         // Return OTP only to the farmer (don't send in response ideally, but for now showing)
         res.status(201).json({
             message: "Sell offer created successfully",
-            offer,
-            otp // OTP should be sent via email/SMS in production
+            offer
         });
     } catch (error) {
         res.status(500).json({ error: "Internal server error" });
@@ -123,7 +118,23 @@ const getOfferDetails = async (req, res) => {
     }
 };
 
+const issueInspectionOtp = async (req, res, next) => {
+    try {
+        const id = req.params.offerId;
+        checkId(id);
+        const now = Date.now();
+        const { code, ...fields } = otpService.issue(id, now);
+        const offer = await SellOffer.findOneAndUpdate({
+            _id: id, farmerId: req.user.id, status: "assignedToInspector",
+            $or: [{ otpIssuedAt: { $exists: false } }, { otpIssuedAt: { $lte: new Date(now - 60000) } }]
+        }, { $set: { ...fields, otpIssuedAt: new Date(now) }, $unset: { otp: "" } });
+        if (!offer) throw new HttpError(409, "Offer unavailable or code requested too recently");
+        res.set("Cache-Control", "no-store").json({ otp: code, expiresAt: fields.otpExpiresAt });
+    } catch (error) { next(error); }
+};
+
 module.exports = {
+    issueInspectionOtp,
     createSellOffer,
     getMyOffers,
     getAllPendingOffers,

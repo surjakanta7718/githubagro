@@ -29,10 +29,12 @@ const sellOfferSchema = new mongoose.Schema({
         default: "pending"
     },
 
-    otp: {
-        type: String,
-        required: true
-    }
+    otp: { type: String, select: false },
+    otpHash: { type: String, select: false },
+    otpNonce: { type: String, select: false },
+    otpExpiresAt: { type: Date, select: false },
+    otpAttempts: { type: Number, select: false },
+    otpIssuedAt: { type: Date, select: false }
 
 }, { timestamps: true });
 

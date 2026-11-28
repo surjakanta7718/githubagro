@@ -4,7 +4,8 @@ import { AuthContext } from "../context/AuthContext";
 import {
     getAllActiveRequirements,
     createSellOffer,
-    getMyOffers
+    getMyOffers,
+    issueInspectionOtp
 } from "../services/api";
 import "../App.css";
 
@@ -62,13 +63,13 @@ export default function FarmerDashboard() {
                 return;
             }
 
-            const response = await createSellOffer({
+            await createSellOffer({
                 requirementId,
                 approxQuantitySell: parseFloat(quantityToSell)
             });
 
             setError("");
-            alert(`Offer created successfully! Your OTP is: ${response.data.otp}`);
+            alert("Offer created successfully. Generate a verification code when your inspector is present.");
             setQuantityToSell("");
             setSelectedReq(null);
             loadOffers();
@@ -179,9 +180,14 @@ export default function FarmerDashboard() {
                                                     offer.status === "reject" ? "red" : "blue"
                                         }}>{offer.status.toUpperCase()}</span></p>
                                         {offer.status === "assignedToInspector" && (
-                                            <p style={{ fontSize: "12px", color: "red" }}>
-                                                Your OTP: {offer.otp} (Keep it safe - you'll need it for inspection)
-                                            </p>
+                                            <button className="action-btn" onClick={async () => {
+                                                try {
+                                                    const response = await issueInspectionOtp(offer._id);
+                                                    alert("Verification code: " + response.data.otp + ". Valid for 10 minutes. Share only after checking the proposed quantity and rate.");
+                                                } catch (err) {
+                                                    setError(err.response?.data?.error || "Could not generate code");
+                                                }
+                                            }}>Generate inspection code</button>
                                         )}
                                     </div>
                                 ))}

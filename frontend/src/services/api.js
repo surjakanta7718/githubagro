@@ -40,6 +40,7 @@ export const updateRequiredQuantity = (requirementId, reduction) =>
 
 // Sell Offer APIs
 export const createSellOffer = (data) => api.post("/sell-offers/create", data);
+export const issueInspectionOtp = (offerId) => api.post(`/sell-offers/${offerId}/inspection-otp`);
 export const getMyOffers = () => api.get("/sell-offers/my-offers");
 export const getAllPendingOffers = () => api.get("/sell-offers/all-pending");
 export const getOfferDetails = (offerId) => api.get(`/sell-offers/${offerId}`);
