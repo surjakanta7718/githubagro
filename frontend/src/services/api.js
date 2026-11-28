@@ -80,3 +80,5 @@ export const askKnowledge=data=>api.post("/v1/knowledge/ask",data);
 export const ingestKnowledge=data=>api.post("/v1/knowledge/documents",data);
 export const listKnowledge=()=>api.get("/v1/knowledge/documents");
 export const deactivateKnowledge=id=>api.delete("/v1/knowledge/documents/"+id);
+
+export const runAgroAgent=data=>api.post("/v1/agent/runs",data,{timeout:150000});
