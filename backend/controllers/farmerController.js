@@ -3,7 +3,7 @@ const MillRequirement = require("../models/MillRequirement");
 
 // Generate random OTP
 const generateOTP = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return require("node:crypto").randomInt(100000, 1000000).toString();
 };
 
 // Create sell offer
@@ -11,7 +11,7 @@ const createSellOffer = async (req, res) => {
     try {
         const { requirementId, approxQuantitySell } = req.body;
 
-        if (!requirementId || !approxQuantitySell) {
+        if (!requirementId || !Number.isFinite(approxQuantitySell) || approxQuantitySell <= 0) {
             return res.status(400).json({ error: "Please provide requirementId and approxQuantitySell" });
         }
 
@@ -51,7 +51,7 @@ const createSellOffer = async (req, res) => {
             otp // OTP should be sent via email/SMS in production
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -70,7 +70,7 @@ const getMyOffers = async (req, res) => {
 
         res.json(offers);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -87,9 +87,10 @@ const getAllPendingOffers = async (req, res) => {
             })
             .populate("farmerId", "name email phone address");
 
+        for (const offer of offers) offer.otp = undefined;
         res.json(offers);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -112,9 +113,13 @@ const getOfferDetails = async (req, res) => {
             return res.status(404).json({ error: "Offer not found" });
         }
 
+        if (req.user.role !== "admin" && String(offer.farmerId?._id) !== req.user.id && String(offer.requirementId?.millOwnerId?._id) !== req.user.id) {
+            return res.status(404).json({ error: "Offer not found" });
+        }
+        if (req.user.role !== "farmer") offer.otp = undefined;
         res.json(offer);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 

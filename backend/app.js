@@ -1,0 +1,58 @@
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+
+// Import routes
+const authRoutes = require("./routes/authRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const millRequirementRoutes = require("./routes/millRequirementRoutes");
+const sellOfferRoutes = require("./routes/sellOfferRoutes");
+const inspectionRoutes = require("./routes/inspectionRoutes");
+
+const app = express();
+
+
+// Middleware
+app.use(cors({
+  origin: [
+    'http://localhost:5050',
+    'http://localhost:5173',
+    'http://localhost:5174'
+  ],
+  methods: ['GET','POST','PUT','DELETE'],
+  credentials: true
+}));
+app.disable("x-powered-by");
+app.use(express.json({ limit: "100kb" }));
+
+// Routes
+app.use(["/api/auth", "/api/v1/auth"], authRoutes);
+app.use(["/api/admin", "/api/v1/admin"], adminRoutes);
+app.use(["/api/mill-requirements", "/api/v1/mill-requirements"], millRequirementRoutes);
+app.use(["/api/sell-offers", "/api/v1/sell-offers"], sellOfferRoutes);
+app.use(["/api/inspections", "/api/v1/inspections"], inspectionRoutes);
+
+app.get(["/health", "/health/live"], (req, res) => {
+  res.status(200).json({ message: "AgroConnect Backend running" });
+});
+
+app.get("/health/ready", (req, res) => {
+  const ready = require("mongoose").connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
+});
+
+const frontendDistPath = path.join(__dirname, "..", "frontend", "dist");
+app.use(express.static(frontendDistPath));
+app.get(/.*/, (req, res) => {
+  if ((req.path === "/api" || req.path.startsWith("/api/"))) {
+    return res.status(404).json({ message: "API route not found" });
+  }
+  return res.sendFile(path.join(frontendDistPath, "index.html"));
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status === 400 || err.status === 413 ? err.status : 500;
+  res.status(status).json({ error: status === 500 ? "Internal server error" : "Invalid request" });
+});
+module.exports = app;

@@ -18,6 +18,9 @@ const assignInspection = async (req, res) => {
             return res.status(404).json({ error: "Offer not found" });
         }
 
+        const inspector = await User.findOne({ _id: inspectorId, role: "inspector", isVerified: true });
+        if (!inspector) return res.status(400).json({ error: "Verified inspector required" });
+        if (offer.status !== "pending") return res.status(409).json({ error: "Offer already assigned or closed" });
         // Update offer status
         offer.status = "assignedToInspector";
         await offer.save();
@@ -30,11 +33,11 @@ const assignInspection = async (req, res) => {
 
         await inspection.save();
         await inspection.populate("inspectorId", "name email phone address");
-        await inspection.populate("offerId");
+        await inspection.populate("offerId", "-otp");
 
         res.status(201).json({ message: "Inspection assigned successfully", inspection });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -45,6 +48,7 @@ const getAllInspections = async (req, res) => {
             .populate("inspectorId", "name email phone address")
             .populate({
                 path: "offerId",
+                select: "-otp",
                 populate: [
                     { path: "requirementId" },
                     { path: "farmerId", select: "name email phone address" }
@@ -53,7 +57,7 @@ const getAllInspections = async (req, res) => {
 
         res.json(inspections);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -66,6 +70,7 @@ const getInspectionDetails = async (req, res) => {
             .populate("inspectorId", "name email phone address")
             .populate({
                 path: "offerId",
+                select: "-otp",
                 populate: [
                     {
                         path: "requirementId",
@@ -82,9 +87,12 @@ const getInspectionDetails = async (req, res) => {
             return res.status(404).json({ error: "Inspection not found" });
         }
 
+        const offer = inspection.offerId;
+        const allowed = req.user.role === "admin" || String(inspection.inspectorId?._id) === req.user.id || String(offer?.farmerId?._id) === req.user.id || String(offer?.requirementId?.millOwnerId?._id) === req.user.id;
+        if (!allowed) return res.status(404).json({ error: "Inspection not found" });
         res.json(inspection);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -95,6 +103,7 @@ const getMyInspections = async (req, res) => {
             .populate("inspectorId", "name email phone address")
             .populate({
                 path: "offerId",
+                select: "-otp",
                 populate: [
                     {
                         path: "requirementId",
@@ -109,7 +118,7 @@ const getMyInspections = async (req, res) => {
 
         res.json(inspections);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -144,8 +153,8 @@ const completeInspection = async (req, res) => {
         if (
             transactionStatus === "accept" &&
             (
-                !quantityReal ||
-                !finalRate ||
+                !Number.isFinite(quantityReal) || quantityReal <= 0 ||
+                !Number.isFinite(finalRate) || finalRate <= 0 ||
                 !otpFromFarmer
             )
         ) {
@@ -156,7 +165,7 @@ const completeInspection = async (req, res) => {
 
         // Find inspection
         const inspection = await Inspection.findById(inspectionId)
-            .populate("offerId");
+            .populate("offerId", "-otp");
 
         if (!inspection) {
             return res.status(404).json({
@@ -164,6 +173,8 @@ const completeInspection = async (req, res) => {
             });
         }
 
+        if (String(inspection.inspectorId) !== req.user.id) return res.status(404).json({ error: "Inspection not found" });
+        if (inspection.isTransactionCompleted) return res.status(409).json({ error: "Inspection already completed" });
         // Find offer
         const offer = await SellOffer.findById(inspection.offerId);
 
@@ -241,6 +252,7 @@ const completeInspection = async (req, res) => {
 
         await inspection.populate({
             path: "offerId",
+                select: "-otp",
             populate: [
                 {
                     path: "requirementId",
@@ -271,7 +283,7 @@ const completeInspection = async (req, res) => {
     } catch (error) {
 
         return res.status(500).json({
-            error: error.message
+            error: "Internal server error"
         });
     }
 };

@@ -5,7 +5,7 @@ const createMillRequirement = async (req, res) => {
     try {
         const { cropId, quality, requiredTotalQuantity, expectedRate } = req.body;
 
-        if (!cropId || !quality || !requiredTotalQuantity || !expectedRate) {
+        if (!cropId || !Number.isFinite(quality) || quality < 0 || !Number.isFinite(requiredTotalQuantity) || requiredTotalQuantity <= 0 || !Number.isFinite(expectedRate) || expectedRate <= 0) {
             return res.status(400).json({ error: "Please provide all required fields" });
         }
 
@@ -23,7 +23,7 @@ const createMillRequirement = async (req, res) => {
 
         res.status(201).json({ message: "Requirement created successfully", requirement });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -36,7 +36,7 @@ const getMyRequirements = async (req, res) => {
 
         res.json(requirements);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -49,7 +49,7 @@ const getAllActiveRequirements = async (req, res) => {
 
         res.json(requirements);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -63,15 +63,16 @@ const updateRequirementStatus = async (req, res) => {
             return res.status(400).json({ error: "Invalid status" });
         }
 
-        const requirement = await MillRequirement.findByIdAndUpdate(
-            requirementId,
+        const requirement = await MillRequirement.findOneAndUpdate(
+            { _id: requirementId, millOwnerId: req.user.id },
             { status },
             { new: true }
         ).populate("cropId").populate("millOwnerId", "name email phone address millName millLocation");
 
+        if (!requirement) return res.status(404).json({ error: "Requirement not found" });
         res.json({ message: "Requirement status updated", requirement });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -98,7 +99,7 @@ const updateRequirementStatus = async (req, res) => {
 
 //         res.json({ message: "Quantity updated successfully", requirement });
 //     } catch (error) {
-//         res.status(500).json({ error: error.message });
+//         res.status(500).json({ error: "Internal server error" });
 //     }
 // };
 
