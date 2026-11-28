@@ -10,15 +10,15 @@ const sellOfferRoutes = require("./routes/sellOfferRoutes");
 const inspectionRoutes = require("./routes/inspectionRoutes");
 
 const app = express();
+const {security,requestLog}=require('./middleware/operational');
+const {createSharedLimiter}=require('./services/sharedLimiter');
+app.set('trust proxy',Number(process.env.TRUST_PROXY_HOPS||0));
+app.use(requestLog,security);
 
 
 // Middleware
 app.use(cors({
-  origin: [
-    'http://localhost:5050',
-    'http://localhost:5173',
-    'http://localhost:5174'
-  ],
+  origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(s=>s.trim()) : ['http://localhost:5050','http://localhost:5173','http://localhost:5174','http://localhost:8080'],
   methods: ['GET','POST','PUT','DELETE'],
   credentials: true
 }));
@@ -26,6 +26,8 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "100kb" }));
 
 // Routes
+const authLimit=createSharedLimiter({scope:"auth",max:20,identity:req=>req.ip});
+app.use(["/api/auth","/api/v1/auth"],authLimit);
 app.use(["/api/auth", "/api/v1/auth"], authRoutes);
 app.use(["/api/admin", "/api/v1/admin"], adminRoutes);
 app.use(["/api/mill-requirements", "/api/v1/mill-requirements"], millRequirementRoutes);
@@ -59,6 +61,7 @@ app.get(/.*/, (req, res) => {
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const HttpError = require("./services/httpError");
+  if (!(err instanceof HttpError)) require("./services/logger").log("error","request_error",{requestId:req.requestId,errorType:err.name});
   const status = err instanceof HttpError ? err.status : ([400, 413].includes(err.status) ? err.status : 500);
   res.status(status).json({ error: err instanceof HttpError ? err.message : (status === 500 ? "Internal server error" : "Invalid request") });
 });

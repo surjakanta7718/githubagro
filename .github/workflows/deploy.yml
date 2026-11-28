@@ -1,8 +1,7 @@
 name: Deploy to ECS
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   id-token: write   # required for OIDC
@@ -18,6 +17,8 @@ env:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_LEGACY_ECS_DEPLOY == 'true'
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

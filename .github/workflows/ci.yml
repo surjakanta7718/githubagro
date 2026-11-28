@@ -82,3 +82,17 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-ml.txt
       - run: python -m unittest ml.test_training -v
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Backend production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: backend
+      - name: Frontend dependency audit
+        if: always()
+        run: npm audit --audit-level=high
+        working-directory: frontend
