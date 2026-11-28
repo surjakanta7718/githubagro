@@ -70,3 +70,4 @@ export const listSettlementProposals = () => api.get(valuation+"/proposals");
 export const approveSettlementProposal = id => api.post(valuation+"/proposals/"+id+"/approvals");
 export const economicsPreview = (id,data) => api.post(valuation+"/quotes/"+id+"/economics-preview",data);
 export const provisionInspector = data => api.post("/admin/inspectors",data);
+export const getMarketHistory = params => api.get(valuation+"/market-history",{params});

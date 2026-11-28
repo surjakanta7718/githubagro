@@ -23,3 +23,13 @@ module.exports={createVariety,createMarket,createPolicy,ingest,createReport,crea
 async function catalog(user){const varieties=await CropVariety.find().sort({name:1}).limit(1000).lean();if(user.role!=="admin")return {varieties};const policies=await QualityPolicy.find().sort({createdAt:-1}).limit(500).lean();return {varieties,policies};}
 async function reports(inspectionId,user){const i=await exists(Inspection,inspectionId);if(user.role!=="admin"&&String(i.inspectorId)!==user.id)throw new HttpError(404,"Inspection not found");return QualityReport.find({inspectionId}).sort({createdAt:-1}).limit(100).lean();}
 module.exports.catalog=catalog;module.exports.reports=reports;
+
+async function marketHistory(varietyId,grade,days=30){
+  checkId(varietyId); grade=label(grade);
+  if(![7,30,90].includes(days))throw new HttpError(422,"Days must be 7, 30 or 90");
+  const now=new Date();
+  const rows=await MarketPrice.find({varietyId,grade,observedAt:{$gte:new Date(now.getTime()-days*86400000),$lte:now}}).sort({observedAt:-1,_id:-1}).limit(5001).populate("marketId","name district state").lean();
+  if(rows.length>5000)throw new HttpError(422,"Too many observations; select a shorter period");
+  return require("./marketHistoryMath").summarize(rows);
+}
+module.exports.marketHistory=marketHistory;

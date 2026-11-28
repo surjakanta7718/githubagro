@@ -45,3 +45,28 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+  integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name agro-mongo-test -p 127.0.0.1:27018:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec agro-mongo-test mongosh --quiet --eval 'db.adminCommand({ping:1})' && break; sleep 2; done
+          docker exec agro-mongo-test mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for i in $(seq 1 30); do docker exec agro-mongo-test mongosh --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' && exit 0; sleep 2; done
+          exit 1
+      - run: node --test integration/*.test.js
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true
+      - if: always()
+        run: docker rm -f agro-mongo-test || true

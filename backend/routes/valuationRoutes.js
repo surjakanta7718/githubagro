@@ -17,4 +17,5 @@ router.get("/proposals/:id",c.getProposal);
 router.post("/proposals/:id/approvals",role(["farmer","mill_owner"]),c.approveProposal);
 router.get("/catalog",role(["admin","inspector"]),c.catalog);
 router.get("/inspections/:inspectionId/reports",role(["admin","inspector"]),c.reports);
+router.get("/market-history",role(["admin"]),c.history);
 module.exports=router;

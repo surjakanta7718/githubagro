@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from "react";
 import * as api from "../services/api";
 import "./PricingWorkspace.css";
+import {EconomicPricingLab,MarketHistoryPanel} from "./EconomicPricingLab";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n));
 const errorText=e=>e.response?.data?.error||"Request failed. Please retry.";
 const alive=p=>p.active&&!p.settledAt&&new Date(p.expiresAt)>new Date();
@@ -32,7 +33,7 @@ export function ProposalPanel({role,inspectionId,onSettled}) {
     </article>)}
   </section>;
 }
-function QuoteDetails({quote}){const r=quote.result||{};return <div className="price-detail"><p>Market reference: {money(r.marketReferenceRate)}/kg · Normalized rate: {money(r.normalizedRate)}/kg</p><p>Reference-quality weight: {r.normalizedWeightKg} kg · Markets: {r.marketCount} · Policy: {quote.inputs?.policyVersion}</p><p>Flagged markets: {(r.flaggedMarkets||[]).length} · Engine: {r.engineVersion}</p>{(r.warnings||[]).map(w=><p key={w}>{w}</p>)}</div>;}
+function QuoteDetails({quote}){const r=quote.result||{};return <div className="price-detail"><p>Market reference: {money(r.marketReferenceRate)}/kg · Normalized rate: {money(r.normalizedRate)}/kg</p><p>Reference-quality weight: {r.normalizedWeightKg} kg · Markets: {r.marketCount} · Policy: {quote.inputs?.policyVersion}</p><p>Physical adjustment: {((Number(r.physicalFactor)-1)*100).toFixed(2)}% · Observed spread: {money(r.referenceSpread?.min)}–{money(r.referenceSpread?.max)}/kg</p><p>Flagged markets: {(r.flaggedMarkets||[]).length} · Engine: {r.engineVersion}</p>{(r.warnings||[]).map(w=><p key={w}>{w}</p>)}</div>;}
 export function QualityReportPanel({inspection}) {
   const [catalog,setCatalog]=useState([]),[reports,setReports]=useState([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const id=inspection._id,crop=inspection.offerId?.requirementId?.cropId?._id;
@@ -54,10 +55,11 @@ export function AdminPricingPanel(){
     <Fields title="Register verified market coordinates" disabled={busy} spec={[["state","Source state"],["district","Source district"],["name","Source market name"],["latitude","Latitude","number"],["longitude","Longitude","number"]]} submit={d=>act(async()=>{await api.createPricingMarket(d);setStatus("Market saved");})}/>
     <Fields title="Versioned quality policy" disabled={busy} spec={[["varietyId","Variety","text",opts],["grade","Exact source grade"],["version","Policy version"],["sourceReference","Reviewed standards reference"],["referenceMoisturePct","Reference moisture (%)","number"],["referenceForeignMatterPct","Reference foreign matter (%)","number"],["maxMoisturePct","Maximum moisture (%)","number"],["maxForeignMatterPct","Maximum foreign matter (%)","number"]]} submit={d=>act(async()=>{await api.createQualityPolicy(d);setStatus("Policy saved");},true)}/>
     <div className="price-form"><h4>Market data import</h4><label>Page offset <input type="number" min="0" step="100" value={offset} onChange={e=>setOffset(e.target.value)}/></label><button disabled={busy} onClick={()=>act(async()=>{const r=(await api.importMarketPage(Number(offset))).data.data;setStatus("Received "+r.received+", inserted "+r.inserted+", skipped "+r.skipped);if(r.nextOffset!==null)setOffset(r.nextOffset);})}>Import page</button></div>
+    <MarketHistoryPanel catalog={catalog}/>
     <Fields title="Provision inspector" disabled={busy} spec={[["name","Name"],["email","Email","email"],["phone","Phone"],["address","Address"],["password","Initial password","password"]]} submit={d=>act(async()=>{await api.provisionInspector(d);setStatus("Inspector created; share credentials securely.");})}/>
     <div className="price-form"><h4>Generate independent quotation</h4><label>Inspection <select value={selected} disabled={busy} onChange={e=>{const id=e.target.value;setSelected(id);setReports([]);setQuote(null);if(id)act(async()=>setReports((await api.listQualityReports(id)).data.data));}}><option value="">Select…</option>{inspections.filter(i=>!i.isTransactionCompleted).map(i=><option key={i._id} value={i._id}>{i._id} / {i.inspectorId?.name}</option>)}</select></label>
       {selected&&<Fields key={selected} title="Select report and reviewed policy" disabled={busy} spec={[["reportId","Report","text",reports.map(r=>({value:r._id,label:r.quantityKg+" kg / "+r.actualMoisturePct+"% moisture / "+r._id}))],["policyId","Policy","text",catalog.policies.map(p=>({value:p._id,label:p.grade+" / "+p.version+" / "+p.varietyId}))]]} submit={d=>act(async()=>{setQuote((await api.createPriceQuote(d)).data.data);})}/>}
-      {quote&&<><QuoteDetails quote={quote}/><p>Gross amount: {money(quote.result.grossAmount)} · Expires: {new Date(quote.expiresAt).toLocaleString()}</p><button disabled={busy} onClick={()=>{if(window.confirm("Publish this reviewed independent valuation for both parties to approve? This supersedes earlier proposals."))act(async()=>{await api.createSettlementProposal(quote._id);setStatus("Proposal published. Refresh proposals below.");setQuote(null);});}}>Publish settlement proposal</button></>}
+      {quote&&<><QuoteDetails quote={quote}/><EconomicPricingLab key={quote._id} quote={quote}/><p>Gross amount: {money(quote.result.grossAmount)} · Expires: {new Date(quote.expiresAt).toLocaleString()}</p><button disabled={busy} onClick={()=>{if(window.confirm("Publish this reviewed independent valuation for both parties to approve? This supersedes earlier proposals."))act(async()=>{await api.createSettlementProposal(quote._id);setStatus("Proposal published. Refresh proposals below.");setQuote(null);});}}>Publish settlement proposal</button></>}
     </div><ProposalPanel role="admin"/>
   </section>;
 }
