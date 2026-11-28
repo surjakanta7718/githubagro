@@ -8,3 +8,4 @@ exports.ingest=handler(req=>service.ingest(req.body?.offset??0),200);
 exports.report=handler(req=>service.createReport(req.params.inspectionId,req.body,req.user));
 exports.quote=handler(req=>service.createQuote(req.body,req.user));
 exports.getQuote=handler(req=>service.getQuote(req.params.id,req.user),200);
+exports.economics=handler(req=>require("../services/economicValuationService").preview(req.params.id,req.body),200);

@@ -10,4 +10,5 @@ router.post("/market-imports",role(["admin"]),c.ingest);
 router.post("/inspections/:inspectionId/reports",role(["inspector"]),c.report);
 router.post("/quotes",role(["admin"]),c.quote);
 router.get("/quotes/:id",c.getQuote);
+router.post("/quotes/:id/economics-preview",role(["admin"]),c.economics);
 module.exports=router;

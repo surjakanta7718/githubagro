@@ -1,10 +1,10 @@
 const HttpError = require("./httpError");
-async function preview(data) {
+async function request(path, data) {
   const base = process.env.PRICING_SERVICE_URL;
   if (!base) throw new HttpError(503, "Pricing preview service not configured");
   let response;
   try {
-    response = await fetch(new URL("/v1/preview", base), {
+    response = await fetch(new URL(path, base), {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data), signal: AbortSignal.timeout(5000)
     });
@@ -18,4 +18,4 @@ async function preview(data) {
   if (!response.ok) throw new HttpError(503, "Pricing preview service unavailable");
   return response.json();
 }
-module.exports = { preview };
+module.exports = { preview: data => request("/v1/preview", data), economics: data => request("/v1/economics/preview", data) };

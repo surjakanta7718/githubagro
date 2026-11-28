@@ -36,3 +36,39 @@ def preview(data: Preview):
         return calculate(data.model_dump(mode="json"))
     except PricingError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
+
+
+from .economics import calculate_economics
+
+class MillingOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    yieldPct: Decimal
+    outputPricePerKg: Decimal
+
+class MillingOutputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    headRice: MillingOutput
+    brokenRice: MillingOutput
+    bran: MillingOutput
+    husk: MillingOutput
+    loss: MillingOutput
+
+class EconomicsPreview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quantityKg: Decimal
+    independentRate: Decimal
+    farmerMinimumRate: Decimal
+    buyerBudgetRate: Decimal
+    processingCostPerKg: Decimal
+    buyerLogisticsCostPerKg: Decimal
+    farmerChargesPerKg: Decimal
+    targetMarginPerKg: Decimal
+    farmerBargainingWeight: Decimal = Decimal("0.5")
+    outputs: MillingOutputs
+
+@app.post("/v1/economics/preview")
+def economics_preview(data: EconomicsPreview):
+    try:
+        return calculate_economics(data.model_dump(mode="json"))
+    except PricingError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
