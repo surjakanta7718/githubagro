@@ -64,7 +64,7 @@ const handleCompleteInspection = async () => {
 
         await completeInspection(
             selectedInspection._id,
-            inspectionData
+            { ...inspectionData, quantityReal: Number(inspectionData.quantityReal), finalRate: Number(inspectionData.finalRate) }
         );
 
         setError("");
