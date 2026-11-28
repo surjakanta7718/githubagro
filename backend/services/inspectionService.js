@@ -4,13 +4,17 @@ const Inspection = require("../models/Inspection");
 const User = require("../models/User");
 const MillRequirement = require("../models/MillRequirement");
 const otp = require("./otpService");
+const Proposal = require("../models/SettlementProposal");
 const HttpError = require("./httpError");
 function checkId(id) {
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) throw new HttpError(400, "Invalid identifier");
 }
 function validateCompletion(data) {
   if (!["accept", "reject"].includes(data.transactionStatus)) throw new HttpError(400, "Invalid transaction status");
-  if (data.transactionStatus === "accept" && (!Number.isFinite(data.quantityReal) || data.quantityReal <= 0 || !Number.isFinite(data.finalRate) || data.finalRate <= 0 || typeof data.otpFromFarmer !== "string" || !/^\d{6}$/.test(data.otpFromFarmer))) throw new HttpError(400, "Positive quantity, rate and six-digit OTP required");
+  if (data.transactionStatus === "accept") {
+    checkId(data.proposalId);
+    if (Object.hasOwn(data,"finalRate") || Object.hasOwn(data,"quantityReal") || typeof data.otpFromFarmer !== "string" || !/^\d{6}$/.test(data.otpFromFarmer)) throw new HttpError(400, "Approved proposal and six-digit OTP required; manual rate and quantity forbidden");
+  }
 }
 async function assign({ offerId, inspectorId }) {
   checkId(offerId); checkId(inspectorId);
@@ -29,10 +33,17 @@ async function complete({ inspectionId, inspectorId, data }) {
     const inspection = await Inspection.findOne({ _id: inspectionId, inspectorId }).session(session);
     if (!inspection) throw new HttpError(404, "Inspection not found");
     if (inspection.isTransactionCompleted) throw new HttpError(409, "Inspection already completed");
-    const offer = await SellOffer.findOne({ _id: inspection.offerId, status: "assignedToInspector" }).select("+otpHash +otpNonce +otpExpiresAt +otpAttempts").session(session);
+    const offer = await SellOffer.findOne({ _id: inspection.offerId, status: "assignedToInspector" }).select("+otpHash +otpNonce +otpExpiresAt +otpAttempts +otpProposalId").session(session);
     if (!offer) throw new HttpError(409, "Offer unavailable");
     const accepted = data.transactionStatus === "accept";
-    if (accepted && !otp.matches(offer, data.otpFromFarmer)) {
+    let proposal;
+    if (accepted) {
+      proposal = await Proposal.findOne({_id:data.proposalId,inspectionId:inspection._id,offerId:offer._id,settledAt:{$exists:false},expiresAt:{$gt:new Date()},farmerApprovedAt:{$exists:true},buyerApprovedAt:{$exists:true}}).session(session);
+      if (!proposal || String(offer.activeProposalId)!==String(proposal._id) || String(offer.otpProposalId)!==String(proposal._id)) throw new HttpError(409,"Current approved proposal and bound OTP required");
+      const verified = await User.countDocuments({_id:{$in:[proposal.farmerId,proposal.buyerId]},isVerified:true}).session(session);
+      if(verified!==2)throw new HttpError(409,"Trading accounts must remain verified");
+    }
+    if (accepted && !otp.matches({...offer.toObject(),_id:String(offer._id)+":"+String(proposal._id)}, data.otpFromFarmer)) {
       if (offer.otpHash && offer.otpAttempts < otp.MAX_ATTEMPTS && new Date(offer.otpExpiresAt).getTime() > Date.now()) {
         await SellOffer.updateOne({ _id: offer._id }, { $inc: { otpAttempts: 1 } }, { session });
       }
@@ -40,8 +51,8 @@ async function complete({ inspectionId, inspectorId, data }) {
     }
     if (accepted) {
       const requirement = await MillRequirement.findOneAndUpdate(
-        { _id: offer.requirementId, status: "active", requiredTotalQuantity: { $gte: data.quantityReal } },
-        { $inc: { requiredTotalQuantity: -data.quantityReal } }, { new: true, session }
+        { _id: offer.requirementId, status: "active", requiredTotalQuantity: { $gte: (proposal.quantityGrams/1000) } },
+        { $inc: { requiredTotalQuantity: -(proposal.quantityGrams/1000) } }, { new: true, session }
       );
       if (!requirement) throw new HttpError(409, "Insufficient remaining quantity or requirement closed");
       if (requirement.requiredTotalQuantity === 0) {
@@ -50,12 +61,13 @@ async function complete({ inspectionId, inspectorId, data }) {
       }
     }
     inspection.transactionStatus = data.transactionStatus;
-    inspection.quantityReal = accepted ? data.quantityReal : 0;
-    inspection.finalRate = accepted ? data.finalRate : 0;
-    inspection.amount = accepted ? data.quantityReal * data.finalRate : 0;
+    inspection.quantityReal = accepted ? (proposal.quantityGrams/1000) : 0;
+    inspection.finalRate = accepted ? (proposal.ratePaise/100) : 0;
+    inspection.amount = accepted ? proposal.amountPaise/100 : 0;
+    if(accepted){inspection.settlementProposalId=proposal._id;inspection.amountPaise=proposal.amountPaise;proposal.settledAt=new Date();await proposal.save({session});}
     inspection.isTransactionCompleted = true;
     await inspection.save({ session });
-    await SellOffer.updateOne({ _id: offer._id }, { $set: { status: data.transactionStatus }, $unset: { otp: "", otpHash: "", otpNonce: "", otpExpiresAt: "", otpAttempts: "" } }, { session });
+    await SellOffer.updateOne({ _id: offer._id }, { $set: { status: data.transactionStatus }, $unset: { otp: "", otpHash: "", otpNonce: "", otpExpiresAt: "", otpAttempts: "", otpProposalId: "" } }, { session });
     return { id: inspection._id };
   });
   if (result.invalidOtp) throw new HttpError(400, "Invalid, expired or exhausted OTP");

@@ -29,6 +29,9 @@ const sellOfferSchema = new mongoose.Schema({
         default: "pending"
     },
 
+    activeProposalId: { type: mongoose.Schema.Types.ObjectId, ref: "SettlementProposal" },
+    proposalRevision: { type: Number, default: 0 },
+    otpProposalId: { type: mongoose.Schema.Types.ObjectId, select: false },
     otp: { type: String, select: false },
     otpHash: { type: String, select: false },
     otpNonce: { type: String, select: false },

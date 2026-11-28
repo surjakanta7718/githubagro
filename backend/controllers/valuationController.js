@@ -9,3 +9,8 @@ exports.report=handler(req=>service.createReport(req.params.inspectionId,req.bod
 exports.quote=handler(req=>service.createQuote(req.body,req.user));
 exports.getQuote=handler(req=>service.getQuote(req.params.id,req.user),200);
 exports.economics=handler(req=>require("../services/economicValuationService").preview(req.params.id,req.body),200);
+const settlement=require("../services/settlementService");
+exports.createProposal=handler(req=>settlement.create(req.params.id,req.user));
+exports.listProposals=handler(req=>settlement.list(req.user),200);
+exports.getProposal=handler(req=>settlement.get(req.params.id,req.user),200);
+exports.approveProposal=handler(req=>settlement.approve(req.params.id,req.user),200);

@@ -11,4 +11,8 @@ router.post("/inspections/:inspectionId/reports",role(["inspector"]),c.report);
 router.post("/quotes",role(["admin"]),c.quote);
 router.get("/quotes/:id",c.getQuote);
 router.post("/quotes/:id/economics-preview",role(["admin"]),c.economics);
+router.post("/quotes/:id/proposals",role(["admin"]),c.createProposal);
+router.get("/proposals",c.listProposals);
+router.get("/proposals/:id",c.getProposal);
+router.post("/proposals/:id/approvals",role(["farmer","mill_owner"]),c.approveProposal);
 module.exports=router;
