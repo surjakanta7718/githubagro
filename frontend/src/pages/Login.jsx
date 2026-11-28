@@ -38,9 +38,11 @@ export default function Login() {
                 {error && <div className="error-message">{error}</div>}
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
-                        <label>Email:</label>
+                        <label htmlFor="login-email">Email:</label>
                         <input
                             type="email"
+                            id="login-email"
+                            autoComplete="username"
                             name="email"
                             value={credentials.email}
                             onChange={handleChange}
@@ -48,9 +50,11 @@ export default function Login() {
                         />
                     </div>
                     <div className="form-group">
-                        <label>Password:</label>
+                        <label htmlFor="login-password">Password:</label>
                         <input
                             type="password"
+                            id="login-password"
+                            autoComplete="current-password"
                             name="password"
                             value={credentials.password}
                             onChange={handleChange}

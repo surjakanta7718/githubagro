@@ -96,3 +96,40 @@ jobs:
         if: always()
         run: npm audit --audit-level=high
         working-directory: frontend
+  browser-and-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-123456
+      BOOTSTRAP_ADMIN: "true"
+      ADMIN_EMAIL: admin@example.test
+      ADMIN_PASSWORD: CI-only-password-123!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start isolated application
+        run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Install isolated browser test tooling
+        working-directory: tests/browser
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        working-directory: tests/browser
+        run: npx playwright test --config playwright.config.cjs
+      - name: Bounded local health load test
+        run: node tests/load/health-load.mjs
+      - name: Diagnostic container logs
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-traces
+          path: tests/browser/test-results/
+      - name: Remove isolated environment
+        if: always()
+        run: docker compose down -v

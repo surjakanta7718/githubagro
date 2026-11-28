@@ -13,8 +13,15 @@ export const AuthProvider = ({ children }) => {
         const savedUser = localStorage.getItem("user");
 
         if (savedToken && savedUser) {
-            setToken(savedToken);
-            setUser(JSON.parse(savedUser));
+            try {
+                const parsed = JSON.parse(savedUser);
+                if (!parsed || typeof parsed !== 'object' || !['admin','farmer','mill_owner','inspector'].includes(parsed.role)) throw Error('Invalid session');
+                setToken(savedToken);
+                setUser(parsed);
+            } catch {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            }
         }
         setLoading(false);
     }, []);

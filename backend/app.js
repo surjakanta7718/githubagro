@@ -13,7 +13,9 @@ const app = express();
 const {security,requestLog}=require('./middleware/operational');
 const {createSharedLimiter}=require('./services/sharedLimiter');
 app.set('trust proxy',Number(process.env.TRUST_PROXY_HOPS||0));
-app.use(requestLog,security);
+const metrics=require("./services/metrics").createMetrics();
+app.use(requestLog,security,metrics.middleware);
+app.get("/api/v1/operations/metrics",require("./middleware/auth"),require("./middleware/roleCheck")(["admin"]),(req,res)=>res.type("text/plain; version=0.0.4").send(metrics.render()));
 
 
 // Middleware
