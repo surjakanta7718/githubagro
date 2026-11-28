@@ -145,3 +145,20 @@ jobs:
           terraform_version: "1.11.4"
       - run: terraform init -backend=false
       - run: terraform validate
+  release-images:
+    needs: [backend, pricing, frontend, integration, ml-research, dependency-audit, browser-and-load, infrastructure]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agro-app:${{ github.sha }} .
+      - run: docker build -t agro-pricing:${{ github.sha }} pricing-service
+      - run: |
+          docker save agro-app:${{ github.sha }} agro-pricing:${{ github.sha }} -o images.tar
+          sha256sum images.tar > images.tar.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-image-candidate
+          path: |
+            images.tar
+            images.tar.sha256
+          retention-days: 3

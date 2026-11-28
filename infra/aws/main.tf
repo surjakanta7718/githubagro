@@ -180,6 +180,9 @@ resource "aws_ecs_service" "app" {
   cluster                            = aws_ecs_cluster.app.id
   task_definition                    = aws_ecs_task_definition.app[0].arn
   desired_count                      = var.desired_count
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
   launch_type                        = "FARGATE"
   platform_version                   = "1.4.0"
   health_check_grace_period_seconds = 90

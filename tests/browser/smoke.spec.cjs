@@ -12,6 +12,8 @@ test("admin can log in, access pricing and knowledge, and logout",async({page})=
  await page.getByLabel("Email:").fill("admin@example.test");
  await page.getByLabel("Password:").fill("CI-only-password-123!");
  await page.getByRole("button",{name:"Login",exact:true}).click();
+ await expect(page).toHaveURL(/\/dashboard$/);
+ await page.getByRole("button",{name:"Admin Dashboard",exact:true}).click();
  await expect(page).toHaveURL(/\/admin$/);
  await page.getByRole("button",{name:"Pricing & Settlement",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Pricing administration"})).toBeVisible();
