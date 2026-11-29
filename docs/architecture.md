@@ -1,0 +1,13 @@
+# System design
+
+## Boundaries
+Express controllers and routes handle transport, authentication and role checks. Domain services enforce ownership and coordinate transactions. Mongoose persistence uses explicit models. FastAPI calculation service is deterministic and independent of LLM. The worker uses Mongo job leases and page checkpoints. Offline ML uses independent reviewed CSVs; no serving model. The bounded RAG store and agent planner do not modify financial records. Existing legacy API aliases remain; migration to complete versioned contracts is unfinished.
+
+## Pricing and settlement invariants
+Market price records use INR/quintal source basis, normalized INR/kg, observed dates in IST. Latest comparable observations per market; at least three markets within seven days and configured distance. Weighted median uses exponential age and distance decay. MAD flags rather than silently discards. Physical factor is (100-actual foreign matter)/(100-reference foreign matter) times (100-actual moisture)/(100-reference moisture), assuming cleaned grain moisture basis. Gross actual mass times rounded normalized rate. Policy limits are reviewed separately. Quote snapshots include engine version, observation IDs, policy version and expiry. Settlement proposal is immutable in price/quantity/amount. Both party approvals, active proposal and bound OTP required; inspector assignment and transaction checks prevent duplicate completion. Canonical inventory is grams; paise money. No reservation ledger or payment processing.
+
+## Threat model and operational limits
+JWT roles verified against DB; token remains in localStorage (known XSS risk). CORS/CSP, rate limits, OTP HMAC, atomic completion and logs excluding bodies. Mongo rate windows shared across processes, not a global AI budget. RAG role filters precede retrieval; citations checked for indices only, not entailment. Model selects up to three allowlisted read-only tools using explicit context; structured results bypass LLM synthesis. No arbitrary writes. User questions are externally transmitted. No validated fairness or food safety claims. Legacy lists are not comprehensively paginated; indexes and geographic retrieval need scale evaluation. Worker at-least-once page processing, counters approximate after crashes, offset feed may drift.
+
+## Deployment
+Local Compose uses app, pricing, Mongo replica set and optional worker. Staging Terraform requires preexisting network, certificate, DNS, Atlas and secrets; app/pricing same task, optional separate worker, CPU scaling 1–4 tasks. No apply or production change. See phase-9a and phase-9b for prerequisites and limitations.
