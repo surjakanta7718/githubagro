@@ -1,3 +1,6 @@
+import {KnowledgeAssistant} from "../components/KnowledgeWorkspace";
+import {MillMatchingProfile} from "../components/MatchingWorkspace";
+import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -64,7 +67,7 @@ export default function MillOwnerDashboard() {
     const handleAddRequirement = async (e) => {
         e.preventDefault();
         try {
-            await createMillRequirement(newRequirement);
+            await createMillRequirement({...newRequirement,quality:Number(newRequirement.quality),requiredTotalQuantity:Number(newRequirement.requiredTotalQuantity),expectedRate:Number(newRequirement.expectedRate)});
             setNewRequirement({
                 cropId: "",
                 quality: "",
@@ -115,6 +118,8 @@ export default function MillOwnerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("knowledge")} className={tab==="knowledge"?"active":""}>Knowledge assistant</button>
+                <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("create")} className={tab === "create" ? "active" : ""}>
                     Create Requirement
                 </button>
@@ -124,6 +129,8 @@ export default function MillOwnerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab==="knowledge"&&<><KnowledgeAssistant/></>}
+                {tab === "pricing" && <ProposalPanel role="mill_owner" />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 
@@ -200,6 +207,7 @@ export default function MillOwnerDashboard() {
                                         <p><strong>Required Quantity:</strong> {req.requiredTotalQuantity} units</p>
                                         <p><strong>Expected Rate:</strong> ${req.expectedRate}/unit</p>
                                         <p><strong>Status:</strong> <span style={{ color: req.status === "active" ? "green" : "red" }}>{req.status.toUpperCase()}</span></p>
+                                        {req.status === "active" && <MillMatchingProfile requirement={req}/>}
                                         {req.status === "active" && (
                                             <button
                                                 onClick={() => handleCloseRequirement(req._id)}

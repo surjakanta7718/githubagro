@@ -1,16 +1,2 @@
-const mongoose = require("mongoose");
-
-const connectDB = async () => {
-    try {
-        await mongoose.connect(process.env.MONGODB_URI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-        });
-        console.log("MongoDB connected successfully");
-    } catch (error) {
-        console.error("MongoDB connection error:", error);
-        process.exit(1);
-    }
-};
-
-module.exports = connectDB;
+const mongoose=require("mongoose");
+module.exports=async()=>{await mongoose.connect(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000,maxPoolSize:30,minPoolSize:0});require("../services/logger").log("info","database_connected");};

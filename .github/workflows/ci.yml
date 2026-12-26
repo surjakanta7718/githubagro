@@ -1,0 +1,178 @@
+name: Backend CI
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: find . -path ./node_modules -prune -o -name '*.js' -type f -exec node --check {} \;
+  pricing:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pricing-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python -c "from app.main import app; assert app.title"
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+  integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name agro-mongo-test -p 127.0.0.1:27018:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec agro-mongo-test mongosh --quiet --eval 'db.adminCommand({ping:1})' && break; sleep 2; done
+          docker exec agro-mongo-test mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for i in $(seq 1 30); do docker exec agro-mongo-test mongosh --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' && exit 0; sleep 2; done
+          exit 1
+      - run: node --test integration/*.test.js
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true
+      - if: always()
+        run: docker rm -f agro-mongo-test || true
+  ml-research:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pricing-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-ml.txt
+      - run: python -m unittest ml.test_training -v
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Backend production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: backend
+      - name: Generate compatible dependency repair candidate
+        if: failure()
+        run: |
+          for project in backend frontend; do
+            (cd "$project" && npm audit fix --package-lock-only --ignore-scripts) || true
+          done
+          git diff -- backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json > /tmp/dependency-remediation.patch
+          git restore -- backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json
+      - name: Upload candidate patch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-candidate
+          path: /tmp/dependency-remediation.patch
+      - name: Frontend dependency audit
+        if: always()
+        run: npm audit --audit-level=high
+        working-directory: frontend
+  browser-and-load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-123456
+      BOOTSTRAP_ADMIN: "true"
+      ADMIN_EMAIL: admin@example.test
+      ADMIN_PASSWORD: CI-only-password-123!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start isolated application
+        run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Install isolated browser test tooling
+        working-directory: tests/browser
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        working-directory: tests/browser
+        run: npx playwright test --config playwright.config.cjs
+      - name: Bounded local health load test
+        run: node tests/load/health-load.mjs
+      - name: Diagnostic container logs
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-traces
+          path: tests/browser/test-results/
+      - name: Remove isolated environment
+        if: always()
+        run: docker compose down -v
+  infrastructure:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+      - run: terraform init -backend=false
+      - run: terraform validate
+  release-images:
+    needs: [backend, pricing, frontend, integration, ml-research, dependency-audit, browser-and-load, infrastructure]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agro-app:${{ github.sha }} .
+      - run: docker build -t agro-pricing:${{ github.sha }} pricing-service
+      - run: |
+          docker save agro-app:${{ github.sha }} agro-pricing:${{ github.sha }} -o images.tar
+          sha256sum images.tar > images.tar.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-image-candidate
+          path: |
+            images.tar
+            images.tar.sha256
+          retention-days: 3

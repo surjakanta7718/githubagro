@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 440">
+  <defs>
+    <path id="tree" d="M0 0Q-25 -2 0 -84Q25 -2 0 0" fill="#16473b"/>
+  </defs>
+  <circle cx="347" cy="120" r="73" fill="#ffcf72"/>
+  <path fill="none" stroke="#fff4c2" stroke-width="3" d="M99 91q10 0 16 8q6 -8 16 -8m9 -23q8 0 13 6q5 -6 13 -6"/>
+  <path fill="#629a79" d="M0 136Q90 112 220 180T500 129V440H0"/>
+  <path fill="#b4c977" d="M0 220Q270 146 500 191V440H0"/>
+  <use href="#tree" x="102" y="203"/>
+  <use href="#tree" x="132" y="211"/>
+  <use href="#tree" x="387" y="221"/>
+  <path fill="#fff1cc" d="M180 213v-45l33 -28 35 28v45"/>
+  <path fill="#e4aa61" d="M248 168h65v45h-65"/>
+  <path fill="#b45131" d="M171 170l42 -37h72l36 37h-75l-33 -28 -33 28"/>
+  <path fill="#174638" d="M201 213v-30h23v30m42 -32h12v13h-12m21 -13h12v13h-12"/>
+  <path fill="#42825a" d="M0 192Q280 195 500 330V440H0"/>
+  <path fill="#efbd60" d="M500 194Q207 229 0 430V440H500"/>
+  <path fill="#ca863f" d="M500 215Q207 289 45 440h77Q235 311 500 215M500 247Q302 321 173 440h83Q334 330 500 247"/>
+  <path fill="#153f34" d="M0 246Q287 274 500 421v19H0"/>
+  <path fill="none" stroke="#367558" stroke-width="14" d="M0 283Q220 313 409 454M0 329Q131 345 276 452M0 385L138 448"/>
+</svg>

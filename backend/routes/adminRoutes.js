@@ -4,11 +4,14 @@ const auth = require("../middleware/auth");
 const roleCheck = require("../middleware/roleCheck");
 const {
     getAllUsers,
+    createInspector,
     verifyUser,
     createCrop,
     getAllCrops,
     deleteCrop
 } = require("../controllers/adminController");
+
+router.post("/inspectors", auth, roleCheck(["admin"]), createInspector);
 
 // Get all users
 router.get("/users", auth, roleCheck(["admin"]), getAllUsers);

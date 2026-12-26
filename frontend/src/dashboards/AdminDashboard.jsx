@@ -1,3 +1,5 @@
+import {KnowledgeAssistant,KnowledgeAdmin} from "../components/KnowledgeWorkspace";
+import { AdminPricingPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -128,6 +130,8 @@ export default function AdminDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("knowledge")} className={tab==="knowledge"?"active":""}>Knowledge assistant</button>
+                <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("users")} className={tab === "users" ? "active" : ""}>
                     Manage Users
                 </button>
@@ -143,6 +147,8 @@ export default function AdminDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab==="knowledge"&&<><KnowledgeAdmin/><KnowledgeAssistant/></>}
+                {tab === "pricing" && <AdminPricingPanel />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 

@@ -1,0 +1,11 @@
+# Illustrative placeholders only. Supply existing staging infrastructure.
+region = "ap-south-1"
+name = "agroconnect-staging"
+vpc_id = "vpc-REPLACE"
+public_subnet_ids = ["subnet-REPLACE1", "subnet-REPLACE2"]
+private_subnet_ids = ["subnet-REPLACE3", "subnet-REPLACE4"]
+certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/REPLACE"
+origin = "https://staging.example.com"
+allowed_client_cidrs = ["192.0.2.1/32"]
+secret_arn = "arn:aws:secretsmanager:ap-south-1:123456789012:secret:REPLACE"
+enable_service = false

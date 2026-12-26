@@ -18,6 +18,8 @@ const inspectionSchema = new mongoose.Schema({
         required: true
     },
 
+    settlementProposalId: { type: mongoose.Schema.Types.ObjectId, ref: "SettlementProposal" },
+    amountPaise: Number,
     quantityReal: {
         type: Number,
         default: null

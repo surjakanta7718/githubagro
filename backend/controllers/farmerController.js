@@ -1,17 +1,16 @@
 const SellOffer = require("../models/SellOffer");
 const MillRequirement = require("../models/MillRequirement");
 
-// Generate random OTP
-const generateOTP = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-};
+const otpService = require("../services/otpService");
+const HttpError = require("../services/httpError");
+const { checkId } = require("../services/inspectionService");
 
 // Create sell offer
 const createSellOffer = async (req, res) => {
     try {
         const { requirementId, approxQuantitySell } = req.body;
 
-        if (!requirementId || !approxQuantitySell) {
+        if (!requirementId || !Number.isFinite(approxQuantitySell) || approxQuantitySell <= 0) {
             return res.status(400).json({ error: "Please provide requirementId and approxQuantitySell" });
         }
 
@@ -29,13 +28,10 @@ const createSellOffer = async (req, res) => {
             return res.status(400).json({ error: "Cannot sell more than required quantity" });
         }
 
-        const otp = generateOTP();
-
         const offer = new SellOffer({
             requirementId,
             farmerId: req.user.id,
-            approxQuantitySell,
-            otp
+            approxQuantitySell
         });
 
         await offer.save();
@@ -47,11 +43,10 @@ const createSellOffer = async (req, res) => {
         // Return OTP only to the farmer (don't send in response ideally, but for now showing)
         res.status(201).json({
             message: "Sell offer created successfully",
-            offer,
-            otp // OTP should be sent via email/SMS in production
+            offer
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -70,7 +65,7 @@ const getMyOffers = async (req, res) => {
 
         res.json(offers);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -87,9 +82,10 @@ const getAllPendingOffers = async (req, res) => {
             })
             .populate("farmerId", "name email phone address");
 
+        for (const offer of offers) offer.otp = undefined;
         res.json(offers);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -112,13 +108,23 @@ const getOfferDetails = async (req, res) => {
             return res.status(404).json({ error: "Offer not found" });
         }
 
+        if (req.user.role !== "admin" && String(offer.farmerId?._id) !== req.user.id && String(offer.requirementId?.millOwnerId?._id) !== req.user.id) {
+            return res.status(404).json({ error: "Offer not found" });
+        }
+        if (req.user.role !== "farmer") offer.otp = undefined;
         res.json(offer);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
+const issueInspectionOtp = async (req,res,next) => {
+  try {res.set("Cache-Control","no-store").json(await require("../services/settlementService").issue(req.params.offerId,req.user));}
+  catch(error){next(error);}
+};
+
 module.exports = {
+    issueInspectionOtp,
     createSellOffer,
     getMyOffers,
     getAllPendingOffers,

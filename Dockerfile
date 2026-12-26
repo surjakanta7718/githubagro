@@ -17,14 +17,15 @@ WORKDIR /app/backend
 COPY backend/package*.json ./
 RUN npm ci --omit=dev
 
-COPY backend/ ./
-COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
+COPY --chown=node:node backend/ ./
+COPY --from=frontend-build --chown=node:node /app/frontend/dist /app/frontend/dist
+USER node
 # Container health check
 HEALTHCHECK --interval=30s \
             --timeout=5s \
             --start-period=10s \
             --retries=3 \
-            CMD wget -q --spider http://localhost:5050/health || exit 1
+            CMD wget -q --spider http://localhost:5050/health/ready || exit 1
 
 EXPOSE 5050
-CMD ["npm", "start"]
+CMD ["node", "server.js"]

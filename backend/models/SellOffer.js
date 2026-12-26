@@ -29,10 +29,15 @@ const sellOfferSchema = new mongoose.Schema({
         default: "pending"
     },
 
-    otp: {
-        type: String,
-        required: true
-    }
+    activeProposalId: { type: mongoose.Schema.Types.ObjectId, ref: "SettlementProposal" },
+    proposalRevision: { type: Number, default: 0 },
+    otpProposalId: { type: mongoose.Schema.Types.ObjectId, select: false },
+    otp: { type: String, select: false },
+    otpHash: { type: String, select: false },
+    otpNonce: { type: String, select: false },
+    otpExpiresAt: { type: Date, select: false },
+    otpAttempts: { type: Number, select: false },
+    otpIssuedAt: { type: Date, select: false }
 
 }, { timestamps: true });
 

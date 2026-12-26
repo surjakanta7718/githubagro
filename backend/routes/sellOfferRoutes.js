@@ -4,6 +4,7 @@ const auth = require("../middleware/auth");
 const roleCheck = require("../middleware/roleCheck");
 const {
     createSellOffer,
+    issueInspectionOtp,
     getMyOffers,
     getAllPendingOffers,
     getOfferDetails
@@ -17,6 +18,8 @@ router.get("/my-offers", auth, roleCheck(["farmer"]), getMyOffers);
 
 // Get all pending offers (admin)
 router.get("/all-pending", auth, roleCheck(["admin"]), getAllPendingOffers);
+
+router.post("/:offerId/inspection-otp", auth, roleCheck(["farmer"]), issueInspectionOtp);
 
 // Get offer details
 router.get("/:offerId", auth, getOfferDetails);

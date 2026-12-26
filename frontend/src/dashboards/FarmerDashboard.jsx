@@ -1,3 +1,6 @@
+import {KnowledgeAssistant} from "../components/KnowledgeWorkspace";
+import {FarmerMatching} from "../components/MatchingWorkspace";
+import { ProposalPanel } from "../components/PricingWorkspace";
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
@@ -62,13 +65,13 @@ export default function FarmerDashboard() {
                 return;
             }
 
-            const response = await createSellOffer({
+            await createSellOffer({
                 requirementId,
                 approxQuantitySell: parseFloat(quantityToSell)
             });
 
             setError("");
-            alert(`Offer created successfully! Your OTP is: ${response.data.otp}`);
+            alert("Offer created successfully. Review your proposal in Pricing & Settlement when available.");
             setQuantityToSell("");
             setSelectedReq(null);
             loadOffers();
@@ -91,6 +94,9 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tabs">
+                <button onClick={()=>setTab("knowledge")} className={tab==="knowledge"?"active":""}>Knowledge assistant</button>
+                <button onClick={()=>setTab("matching")} className={tab==="matching"?"active":""}>Find suitable mills</button>
+                <button onClick={() => setTab("pricing")} className={tab === "pricing" ? "active" : ""}>Pricing &amp; Settlement</button>
                 <button onClick={() => setTab("requirements")} className={tab === "requirements" ? "active" : ""}>
                     Available Requirements
                 </button>
@@ -100,6 +106,9 @@ export default function FarmerDashboard() {
             </div>
 
             <div className="tab-content">
+                {tab==="knowledge"&&<><KnowledgeAssistant/></>}
+                {tab === "matching" && <FarmerMatching onOffer={()=>setTab("my-offers")}/>}
+                {tab === "pricing" && <ProposalPanel role="farmer" />}
                 {error && <div className="error-message">{error}</div>}
                 {loading && <p>Loading...</p>}
 
@@ -178,11 +187,7 @@ export default function FarmerDashboard() {
                                                 offer.status === "accept" ? "green" :
                                                     offer.status === "reject" ? "red" : "blue"
                                         }}>{offer.status.toUpperCase()}</span></p>
-                                        {offer.status === "assignedToInspector" && (
-                                            <p style={{ fontSize: "12px", color: "red" }}>
-                                                Your OTP: {offer.otp} (Keep it safe - you'll need it for inspection)
-                                            </p>
-                                        )}
+                                        {offer.status === "assignedToInspector" && <p>Open Pricing &amp; Settlement to review and approve your proposal.</p>}
                                     </div>
                                 ))}
                             </div>

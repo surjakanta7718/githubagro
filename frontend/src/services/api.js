@@ -40,6 +40,7 @@ export const updateRequiredQuantity = (requirementId, reduction) =>
 
 // Sell Offer APIs
 export const createSellOffer = (data) => api.post("/sell-offers/create", data);
+export const issueInspectionOtp = (offerId) => api.post(`/sell-offers/${offerId}/inspection-otp`);
 export const getMyOffers = () => api.get("/sell-offers/my-offers");
 export const getAllPendingOffers = () => api.get("/sell-offers/all-pending");
 export const getOfferDetails = (offerId) => api.get(`/sell-offers/${offerId}`);
@@ -53,3 +54,31 @@ export const completeInspection = (inspectionId, data) =>
     api.put(`/inspections/${inspectionId}/complete`, data);
 
 export default api;
+
+const valuation = "/v1/valuation";
+export const getPricingCatalog = () => api.get(valuation+"/catalog");
+export const createVariety = data => api.post(valuation+"/varieties",data);
+export const createPricingMarket = data => api.post(valuation+"/markets",data);
+export const createQualityPolicy = data => api.post(valuation+"/policies",data);
+export const importMarketPage = offset => api.post(valuation+"/market-imports",{offset});
+export const createQualityReport = (id,data) => api.post(valuation+"/inspections/"+id+"/reports",data);
+export const listQualityReports = id => api.get(valuation+"/inspections/"+id+"/reports");
+export const createPriceQuote = data => api.post(valuation+"/quotes",data);
+export const getPriceQuote = id => api.get(valuation+"/quotes/"+id);
+export const createSettlementProposal = id => api.post(valuation+"/quotes/"+id+"/proposals");
+export const listSettlementProposals = () => api.get(valuation+"/proposals");
+export const approveSettlementProposal = id => api.post(valuation+"/proposals/"+id+"/approvals");
+export const economicsPreview = (id,data) => api.post(valuation+"/quotes/"+id+"/economics-preview",data);
+export const provisionInspector = data => api.post("/admin/inspectors",data);
+export const getMarketHistory = params => api.get(valuation+"/market-history",{params});
+
+export const matchingVarieties=()=>api.get("/v1/matching/varieties");
+export const updateMatchingProfile=(id,data)=>api.put("/v1/matching/requirements/"+id+"/profile",data);
+export const recommendMills=data=>api.post("/v1/matching/recommendations",data);
+
+export const askKnowledge=data=>api.post("/v1/knowledge/ask",data);
+export const ingestKnowledge=data=>api.post("/v1/knowledge/documents",data);
+export const listKnowledge=()=>api.get("/v1/knowledge/documents");
+export const deactivateKnowledge=id=>api.delete("/v1/knowledge/documents/"+id);
+
+export const runAgroAgent=data=>api.post("/v1/agent/runs",data,{timeout:150000});

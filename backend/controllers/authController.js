@@ -1,3 +1,4 @@
+const { isPublicRole } = require("../services/accessPolicy");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -12,6 +13,9 @@ const register = async (req, res) => {
             return res.status(400).json({ error: "Please fill all required fields" });
         }
 
+        if (!isPublicRole(role)) {
+            return res.status(400).json({ error: "Invalid registration role" });
+        }
         // Check if user already exists
         let user = await User.findOne({ email });
         if (user) {
@@ -70,7 +74,7 @@ const register = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
@@ -78,16 +82,16 @@ const register = async (req, res) => {
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
-        console.log(email,password);
+        
 
         if (!email || !password) {
             return res.status(400).json({ error: "Please provide email and password" });
         }
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ email }).select("+password");
 
         if (!user) {
-            return res.status(400).json({ error: "User does not exist" });
+            return res.status(400).json({ error: "Invalid credentials" });
         }
 
         const isPasswordMatch = await bcrypt.compare(password, user.password);
@@ -114,7 +118,7 @@ const login = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Internal server error" });
     }
 };
 
